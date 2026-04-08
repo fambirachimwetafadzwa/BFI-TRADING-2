@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BFI Trading Journal</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #17171f;
+    --border: #1e1e2e;
+    --border2: #252535;
+    --accent: #c8a96e;
+    --accent2: #e8c98e;
+    --red: #e05555;
+    --green: #4caf82;
+    --blue: #5588cc;
+    --text: #e8e8f0;
+    --text2: #9898b0;
+    --text3: #55556a;
+    --win: #4caf82;
+    --loss: #e05555;
+    --be: #c8a96e;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* GRID BG */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(200,169,110,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(200,169,110,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app { position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; padding: 0 24px 60px; }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 28px 0 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 32px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: var(--accent);
+    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+
+  .logo-text { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
+  .logo-text span { color: var(--accent); }
+
+  .header-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    border: 1px solid var(--border2);
+    padding: 4px 10px;
+    border-radius: 2px;
+  }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    gap: 2px;
+    margin-bottom: 32px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tab {
+    padding: 12px 20px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text3);
+    cursor: pointer;
+    border: none;
+    background: none;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: all 0.2s;
+  }
+
+  .tab:hover { color: var(--text2); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* PANELS */
+  .panel { display: none; }
+  .panel.active { display: block; animation: fadeIn 0.3s ease; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* STATS ROW */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 16px 18px;
+    border-radius: 4px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent);
+    opacity: 0.4;
+  }
+
+  .stat-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 8px;
+  }
+
+  .stat-value {
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .stat-sub {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+    margin-top: 4px;
+  }
+
+  /* FORM */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+
+  .form-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .section-header {
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .section-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .section-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .section-body { padding: 18px; }
+
+  .field { margin-bottom: 14px; }
+  .field:last-child { margin-bottom: 0; }
+
+  label {
+    display: block;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 6px;
+  }
+
+  input, select, textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    padding: 9px 12px;
+    border-radius: 2px;
+    outline: none;
+    transition: border-color 0.2s;
+    appearance: none;
+  }
+
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+
+  textarea { resize: vertical; min-height: 70px; line-height: 1.5; }
+
+  .inline-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .inline-fields-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+  .rr-display {
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    padding: 9px 12px;
+    border-radius: 2px;
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent);
+    text-align: center;
+    letter-spacing: 1px;
+  }
+
+  /* CHECKLIST */
+  .checklist {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    padding: 6px 8px;
+    border-radius: 2px;
+    transition: background 0.15s;
+  }
+
+  .check-item:hover { background: rgba(200,169,110,0.05); }
+
+  .check-box {
+    width: 16px; height: 16px;
+    border: 1px solid var(--border2);
+    border-radius: 2px;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+    font-size: 10px;
+  }
+
+  .check-item.checked .check-box {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg);
+  }
+
+  .check-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--text2);
+  }
+
+  /* BUTTONS */
+  .btn-row { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+  .btn {
+    padding: 12px 24px;
+    border: none;
+    cursor: pointer;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    border-radius: 2px;
+    transition: all 0.2s;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: var(--bg);
+    font-weight: 700;
+  }
+
+  .btn-primary:hover { background: var(--accent2); }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text2);
+    border: 1px solid var(--border2);
+  }
+
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* TRADES TABLE */
+  .trades-table-wrap { overflow-x: auto; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+  }
+
+  th {
+    text-align: left;
+    padding: 10px 14px;
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text3);
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+    font-weight: 400;
+  }
+
+  td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text2);
+    vertical-align: middle;
+  }
+
+  tr:hover td { background: rgba(200,169,110,0.03); }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 2px;
+    font-size: 9px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+
+  .badge-win { background: rgba(76,175,130,0.15); color: var(--win); }
+  .badge-loss { background: rgba(224,85,85,0.15); color: var(--loss); }
+  .badge-be { background: rgba(200,169,110,0.15); color: var(--be); }
+  .badge-buy { background: rgba(85,136,204,0.15); color: var(--blue); }
+  .badge-sell { background: rgba(224,85,85,0.15); color: var(--loss); }
+
+  .positive { color: var(--win); }
+  .negative { color: var(--loss); }
+
+  /* CHECKLIST PANEL */
+  .strategy-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+
+  .strategy-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .strategy-card-header {
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+  }
+
+  .strategy-card-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .strategy-card-sub {
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 2px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .strategy-card-body { padding: 14px 16px; }
+
+  .progress-bar-wrap { margin-top: 12px; }
+  .progress-label {
+    display: flex; justify-content: space-between;
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: var(--text3);
+    margin-bottom: 6px;
+  }
+
+  .progress-track {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width 0.5s ease;
+  }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text3);
+  }
+
+  .empty-icon { font-size: 40px; margin-bottom: 12px; opacity: 0.4; }
+  .empty-text { font-family: 'Space Mono', monospace; font-size: 11px; letter-spacing: 1px; }
+
+  /* RULE CARD */
+  .rule-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    padding: 14px 18px;
+    margin-bottom: 10px;
+    border-radius: 2px;
+  }
+
+  .rule-title {
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 4px;
+    color: var(--accent);
+  }
+
+  .rule-body {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--text2);
+    line-height: 1.6;
+  }
+
+  /* MOOD SELECTOR */
+  .mood-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .mood-btn {
+    padding: 6px 12px;
+    border: 1px solid var(--border2);
+    background: var(--bg);
+    color: var(--text3);
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.15s;
+    text-transform: uppercase;
+  }
+
+  .mood-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .mood-btn.selected { background: rgba(200,169,110,0.1); border-color: var(--accent); color: var(--accent); }
+
+  /* RATING */
+  .rating-row { display: flex; gap: 4px; }
+
+  .rating-btn {
+    width: 28px; height: 28px;
+    border: 1px solid var(--border2);
+    background: var(--bg);
+    color: var(--text3);
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .rating-btn.selected { background: rgba(200,169,110,0.15); border-color: var(--accent); color: var(--accent); }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--accent);
+    color: var(--bg);
+    padding: 12px 20px;
+    border-radius: 2px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    font-weight: 700;
+    z-index: 9999;
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.3s ease;
+  }
+
+  .toast.show { transform: none; opacity: 1; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+  select option { background: #1a1a25; }
+
+  .delete-btn {
+    background: none;
+    border: none;
+    color: var(--text3);
+    cursor: pointer;
+    font-size: 14px;
+    padding: 4px 8px;
+    transition: color 0.15s;
+  }
+
+  .delete-btn:hover { color: var(--loss); }
+
+  @media (max-width: 900px) {
+    .stats-row { grid-template-columns: repeat(3, 1fr); }
+    .form-grid { grid-template-columns: 1fr; }
+    .strategy-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="logo">
+      <div class="logo-icon">◆</div>
+      <div>
+        <div class="logo-text">BFI <span>Journal</span></div>
+      </div>
+    </div>
+    <div class="header-tag">Track · Analyze · Improve</div>
+  </header>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('log')">Log Trade</button>
+    <button class="tab" onclick="showTab('history')">Trade History</button>
+    <button class="tab" onclick="showTab('checklist')">Pre-Trade Checklist</button>
+    <button class="tab" onclick="showTab('rules')">BFI Rules</button>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats-row" id="statsRow">
+    <div class="stat-card">
+      <div class="stat-label">Total Trades</div>
+      <div class="stat-value" id="statTotal">0</div>
+      <div class="stat-sub">all time</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Win Rate</div>
+      <div class="stat-value" id="statWR" style="color:var(--win)">—</div>
+      <div class="stat-sub">wins / total</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Avg R:R</div>
+      <div class="stat-value" id="statRR" style="color:var(--accent)">—</div>
+      <div class="stat-sub">reward per risk</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">P&L</div>
+      <div class="stat-value" id="statPL">—</div>
+      <div class="stat-sub">total profit/loss</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Best Session</div>
+      <div class="stat-value" id="statSession" style="font-size:16px;padding-top:4px">—</div>
+      <div class="stat-sub">highest win rate</div>
+    </div>
+  </div>
+
+  <!-- LOG TRADE PANEL -->
+  <div class="panel active" id="panel-log">
+    <div class="form-grid">
+
+      <!-- TRADE DATA -->
+      <div class="form-section">
+        <div class="section-header">
+          <div class="section-dot"></div>
+          <div class="section-title">Trade Data</div>
+        </div>
+        <div class="section-body">
+          <div class="inline-fields">
+            <div class="field">
+              <label>Date</label>
+              <input type="date" id="f-date">
+            </div>
+            <div class="field">
+              <label>Day</label>
+              <select id="f-day">
+                <option value="">Select</option>
+                <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
+                <option>Thursday</option><option>Friday</option>
+              </select>
+            </div>
+          </div>
+          <div class="inline-fields">
+            <div class="field">
+              <label>Pair</label>
+              <select id="f-pair">
+                <option value="">Select Pair</option>
+                <option>EURUSD</option><option>GBPUSD</option><option>USDJPY</option>
+                <option>AUDUSD</option><option>USDCAD</option><option>XAUUSD</option>
+                <option>USDCHF</option><option>GBPJPY</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Lot Size</label>
+              <input type="number" id="f-lot" placeholder="0.10" step="0.01" min="0.01">
+            </div>
+          </div>
+          <div class="inline-fields">
+            <div class="field">
+              <label>Direction</label>
+              <select id="f-dir">
+                <option value="">Select</option>
+                <option value="Buy">Buy / Long</option>
+                <option value="Sell">Sell / Short</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Session</label>
+              <select id="f-session">
+                <option value="">Select</option>
+                <option>LKZ (London)</option>
+                <option>NKZ (New York)</option>
+                <option>Asia</option>
+                <option>Outside KZ</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>Market Structure</label>
+            <select id="f-structure">
+              <option value="">Select</option>
+              <option>Trending – Bullish 4H</option>
+              <option>Trending – Bearish 4H</option>
+              <option>Ranging</option>
+              <option>Choppy</option>
+              <option>Breakout</option>
+              <option>Reversal / CHoCH</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Bias Before Trade</label>
+            <select id="f-bias">
+              <option value="">Select</option>
+              <option>Bullish – Pro 4H Trend</option>
+              <option>Bearish – Pro 4H Trend</option>
+              <option>Counter Trend (CHoCH)</option>
+              <option>Neutral</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Setup Type / POI</label>
+            <select id="f-setup">
+              <option value="">Select</option>
+              <option>4H Demand → 15M CHoCH</option>
+              <option>4H Supply → 15M CHoCH</option>
+              <option>15M Demand Flip (S2D)</option>
+              <option>15M Supply Flip (D2S)</option>
+              <option>Liquidity Sweep + Reversal</option>
+              <option>Equal Highs/Lows Sweep</option>
+              <option>Inducement + POI</option>
+              <option>1M CHoCH Entry</option>
+            </select>
+          </div>
+          <div class="inline-fields">
+            <div class="field">
+              <label>Open Time</label>
+              <input type="time" id="f-open">
+            </div>
+            <div class="field">
+              <label>Close Time</label>
+              <input type="time" id="f-close">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN -->
+      <div style="display:flex;flex-direction:column;gap:16px;">
+
+        <!-- RISK / RESULT -->
+        <div class="form-section">
+          <div class="section-header">
+            <div class="section-dot"></div>
+            <div class="section-title">Risk & Result</div>
+          </div>
+          <div class="section-body">
+            <div class="inline-fields-3">
+              <div class="field">
+                <label>Target Pips</label>
+                <input type="number" id="f-tp" placeholder="20" oninput="calcRR()">
+              </div>
+              <div class="field">
+                <label>SL Pips</label>
+                <input type="number" id="f-sl" placeholder="5" oninput="calcRR()">
+              </div>
+              <div class="field">
+                <label>R:R Ratio</label>
+                <div class="rr-display" id="f-rr">—</div>
+              </div>
+            </div>
+            <div class="field">
+              <label>Result</label>
+              <select id="f-result">
+                <option value="">Select</option>
+                <option value="Win">Win</option>
+                <option value="Loss">Loss</option>
+                <option value="Breakeven">Breakeven</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Profit / Loss ($)</label>
+              <input type="number" id="f-pl" placeholder="+125.00 or -50.00">
+            </div>
+            <div class="field">
+              <label>Pricing (4H leg)</label>
+              <select id="f-pricing">
+                <option value="">Select</option>
+                <option>Discount (&lt;50%) — Ideal Buy Zone</option>
+                <option>Premium (&gt;50%) — Ideal Sell Zone</option>
+                <option>At Equilibrium (50%)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- PSYCHOLOGY -->
+        <div class="form-section">
+          <div class="section-header">
+            <div class="section-dot"></div>
+            <div class="section-title">Psychology</div>
+          </div>
+          <div class="section-body">
+            <div class="field">
+              <label>Mood Before Trading</label>
+              <div class="mood-row" id="moodRow">
+                <button class="mood-btn" onclick="selectMood(this)">Calm</button>
+                <button class="mood-btn" onclick="selectMood(this)">Confident</button>
+                <button class="mood-btn" onclick="selectMood(this)">Stressed</button>
+                <button class="mood-btn" onclick="selectMood(this)">FOMO</button>
+                <button class="mood-btn" onclick="selectMood(this)">Overexcited</button>
+                <button class="mood-btn" onclick="selectMood(this)">Revenge</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>Followed the Plan?</label>
+              <select id="f-plan">
+                <option value="">Select</option>
+                <option>Yes — Executed SOP</option>
+                <option>No — Emotional Entry</option>
+                <option>No — Chased Market</option>
+                <option>No — Moved SL</option>
+                <option>Partially</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Discipline Rating (1–10)</label>
+              <div class="rating-row" id="disciplineRating">
+                <!-- built by JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MISTAKES & LESSONS -->
+    <div class="form-grid">
+      <div class="form-section">
+        <div class="section-header">
+          <div class="section-dot"></div>
+          <div class="section-title">Mistakes & Lessons</div>
+        </div>
+        <div class="section-body">
+          <div class="field">
+            <label>Mistakes Made</label>
+            <textarea id="f-mistakes" placeholder="Overtrading, early entry, no SL, emotional trading..."></textarea>
+          </div>
+          <div class="field">
+            <label>Biggest Mistake</label>
+            <textarea id="f-bigmistake" placeholder="The main issue that caused loss or stress..." style="min-height:54px;"></textarea>
+          </div>
+          <div class="field">
+            <label>Lessons Learned</label>
+            <textarea id="f-lessons" placeholder="What did the market teach me today?"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="section-header">
+          <div class="section-dot"></div>
+          <div class="section-title">Review & Improvement</div>
+        </div>
+        <div class="section-body">
+          <div class="field">
+            <label>What Worked Well?</label>
+            <textarea id="f-worked" placeholder="Good decisions, patience, discipline, waited for KZ..."></textarea>
+          </div>
+          <div class="field">
+            <label>What Didn't Work?</label>
+            <textarea id="f-didnt" placeholder="Wrong analysis, bad timing, emotions..."></textarea>
+          </div>
+          <div class="field">
+            <label>Tomorrow's Focus</label>
+            <select id="f-focus">
+              <option value="">Select Focus Area</option>
+              <option>Discipline — Stick to SOP</option>
+              <option>Psychology — Emotional Control</option>
+              <option>Strategy — POI Selection</option>
+              <option>Risk Management — Lot Sizing</option>
+              <option>Patience — Wait for KZ</option>
+              <option>Execution — 1M Entry</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Notes</label>
+            <textarea id="f-notes" placeholder="Any other thoughts, chart observations..." style="min-height:54px;"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="clearForm()">Clear</button>
+      <button class="btn btn-primary" onclick="saveTrade()">Log Trade →</button>
+    </div>
+  </div>
+
+  <!-- HISTORY PANEL -->
+  <div class="panel" id="panel-history">
+    <div class="form-section">
+      <div class="section-header">
+        <div class="section-dot"></div>
+        <div class="section-title">Trade Log</div>
+      </div>
+      <div class="trades-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Pair</th>
+              <th>Dir</th>
+              <th>Session</th>
+              <th>Setup</th>
+              <th>SL/TP</th>
+              <th>R:R</th>
+              <th>Result</th>
+              <th>P&L</th>
+              <th>Mood</th>
+              <th>Plan?</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tradesBody">
+          </tbody>
+        </table>
+        <div class="empty-state" id="emptyState">
+          <div class="empty-icon">📋</div>
+          <div class="empty-text">No trades logged yet. Start tracking your edge.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHECKLIST PANEL -->
+  <div class="panel" id="panel-checklist">
+    <div class="strategy-grid">
+
+      <div class="strategy-card">
+        <div class="strategy-card-header">
+          <div class="strategy-card-title">Daily TF Check</div>
+          <div class="strategy-card-sub">Macro context only</div>
+        </div>
+        <div class="strategy-card-body">
+          <div class="checklist" id="cl-daily">
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">Checked high-impact news (red)</div>
+            </label>
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">Daily market structure identified</div>
+            </label>
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">Premium vs Discount on Daily</div>
+            </label>
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">4H trend is Pro or Counter Daily</div>
+            </label>
+          </div>
+          <div class="progress-bar-wrap">
+            <div class="progress-label">
+              <span>Progress</span><span id="prog-daily">0 / 4</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="fill-daily" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="strategy-card">
+        <div class="strategy-card-header">
+          <div class="strategy-card-title">4H Macro Analysis</div>
+          <div class="strategy-card-sub">Directional bias</div>
+        </div>
+        <div class="strategy-card-body">
+          <div class="checklist" id="cl-4h">
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">4H structure identified (BOS confirmed)</div>
+            </label>
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">Trend confirmed (2 highs or 2 lows)</div>
+            </label>
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">4H Premium/Discount plotted (50% fib)</div>
+            </label>
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">4H POI identified (created new structure)</div>
+            </label>
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">Weak/strong highs & lows marked</div>
+            </label>
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">4H POI in discount (buys) or premium (sells)</div>
+            </label>
+          </div>
+          <div class="progress-bar-wrap">
+            <div class="progress-label">
+              <span>Progress</span><span id="prog-4h">0 / 6</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="fill-4h" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="strategy-card">
+        <div class="strategy-card-header">
+          <div class="strategy-card-title">15M Micro Analysis</div>
+          <div class="strategy-card-sub">Entry setup</div>
+        </div>
+        <div class="strategy-card-body">
+          <div class="checklist" id="cl-15m">
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">15M structure identified</div>
+            </label>
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">15M Premium/Discount plotted</div>
+            </label>
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">15M POI identified (with inducement)</div>
+            </label>
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">Inducement still in tact at POI</div>
+            </label>
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">Liquidity identified (EQL/EQH)</div>
+            </label>
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">CHoCH confirmed at 15M POI</div>
+            </label>
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">Trade is Pro 4H trend (or valid counter)</div>
+            </label>
+          </div>
+          <div class="progress-bar-wrap">
+            <div class="progress-label">
+              <span>Progress</span><span id="prog-15m">0 / 7</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="fill-15m" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="strategy-card">
+        <div class="strategy-card-header">
+          <div class="strategy-card-title">1M Execution</div>
+          <div class="strategy-card-sub">Entry trigger</div>
+        </div>
+        <div class="strategy-card-body">
+          <div class="checklist" id="cl-1m">
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">Within London KZ (07:00–10:00 UTC+1)</div>
+            </label>
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">OR within NY KZ (13:00–16:00 UTC+1)</div>
+            </label>
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">1M CHoCH confirmed at 15M POI</div>
+            </label>
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">1M flip zone identified</div>
+            </label>
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">Spread accounted for in SL/entry</div>
+            </label>
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">Target (weak high/low) identified</div>
+            </label>
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">NOT sitting on 1M chart the whole time</div>
+            </label>
+          </div>
+          <div class="progress-bar-wrap">
+            <div class="progress-label">
+              <span>Progress</span><span id="prog-1m">0 / 7</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="fill-1m" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="strategy-card">
+        <div class="strategy-card-header">
+          <div class="strategy-card-title">Risk Management</div>
+          <div class="strategy-card-sub">Capital protection</div>
+        </div>
+        <div class="strategy-card-body">
+          <div class="checklist" id="cl-risk">
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">SL placed correctly (not too wide)</div>
+            </label>
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">Lot size calculated for max risk %</div>
+            </label>
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">If SL ≤ 2.5 pips: plan to partial at 4R</div>
+            </label>
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">If SL &gt; 2.5 pips: move to BE on 1st break</div>
+            </label>
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">News events checked — risk off if needed</div>
+            </label>
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">Not chasing market — let it come to us</div>
+            </label>
+          </div>
+          <div class="progress-bar-wrap">
+            <div class="progress-label">
+              <span>Progress</span><span id="prog-risk">0 / 6</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="fill-risk" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="strategy-card">
+        <div class="strategy-card-header">
+          <div class="strategy-card-title">Psychology Check</div>
+          <div class="strategy-card-sub">Mindset before entry</div>
+        </div>
+        <div class="strategy-card-body">
+          <div class="checklist" id="cl-psych">
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">Mood is Calm or Confident</div>
+            </label>
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">No revenge trading mindset</div>
+            </label>
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">Trade is planned, not impulsive</div>
+            </label>
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">Trading only 1–2 pairs max</div>
+            </label>
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">Following SOP — no deviation</div>
+            </label>
+            <label class="check-item" onclick="toggleCheck(this)">
+              <div class="check-box"></div>
+              <div class="check-label">OK with no trade if setup not there</div>
+            </label>
+          </div>
+          <div class="progress-bar-wrap">
+            <div class="progress-label">
+              <span>Progress</span><span id="prog-psych">0 / 6</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="fill-psych" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="btn-row" style="margin-top:24px;">
+      <button class="btn btn-ghost" onclick="resetChecklists()">Reset All</button>
+    </div>
+  </div>
+
+  <!-- RULES PANEL -->
+  <div class="panel" id="panel-rules">
+
+    <div class="rule-card">
+      <div class="rule-title">Structure Is King</div>
+      <div class="rule-body">Market structure is valid until broken by a candle BODY CLOSE. Wicks only count as breaks on 1M or seconds charts. A trend is confirmed once 2 highs or 2 lows are created. First BOS = unconfirmed. Follow Expectational Orderflow — trend continues until it doesn't.</div>
+    </div>
+
+    <div class="rule-card">
+      <div class="rule-title">Timeframe Hierarchy</div>
+      <div class="rule-body">Daily → 4H → 15M → 1M. Daily orderflow trumps 4H. 4H trumps 15M. Analysis: Daily (context) + 4H (macro bias + POI) + 15M (micro POI + CHoCH). Execution: 1M only. DO NOT sit on 1M the whole time.</div>
+    </div>
+
+    <div class="rule-card">
+      <div class="rule-title">Premium vs Discount Pricing</div>
+      <div class="rule-body">Use the 50% fib tool (0%/50%/100%) on the 4H leg. BUY from discount (&lt;50%). SELL from premium (&gt;50%). Pro-trend buys below 50% are higher probability. Counter-trend trades above 50% on a bullish 4H are lower probability. We do not overpay for positions.</div>
+    </div>
+
+    <div class="rule-card">
+      <div class="rule-title">Best POIs — Orderblock Selection</div>
+      <div class="rule-body">The best POI = the candle before momentum, that created new structure, with inducement still in tact. Demand: top of last down candle body to bottom wick before momentum up. Supply: top wick to bottom body of last up candle before momentum down. If inducement is swept without touching your POI — probability of hold is lower.</div>
+    </div>
+
+    <div class="rule-card">
+      <div class="rule-title">London & New York Kill Zones (UTC+1)</div>
+      <div class="rule-body">LKZ: 07:00–10:00 | NKZ: 13:00–16:00. Trade ONLY within these windows for highest probability. Volume is at its peak. London moves the markets — run charts on London time. All times in UTC+1.</div>
+    </div>
+
+    <div class="rule-card">
+      <div class="rule-title">Trade Management — Capital Protection First</div>
+      <div class="rule-body">SL ≤ 2.5 pips (EURUSD): sell 20% of position at 4R, leave rest running. SL &gt; 2.5 pips: move SL to breakeven on first 1M supply/demand break. Always check news (forexfactory.com). If in a position ahead of red news → take partials or BE first. Protect capital above all else.</div>
+    </div>
+
+    <div class="rule-card">
+      <div class="rule-title">Liquidity & Inducement Rules</div>
+      <div class="rule-body">LQ is swept 2–4 times in a range before the real move. A zone that swept LQ before leaving is stronger than one that didn't. CHoCH = sweeps liquidity and reverses, always paired with an HTF POI. Flip = no LQ sweep, used for continuations. Target weak highs/lows for take profit.</div>
+    </div>
+
+    <div class="rule-card">
+      <div class="rule-title">The Golden SOP</div>
+      <div class="rule-body">1. Check news. 2. Identify Daily/4H structure + premium/discount. 3. Find 4H POI in correct pricing. 4. Drop to 15M, find micro POI with CHoCH + inducement. 5. Wait for Kill Zone. 6. Drop to 1M, get CHoCH + flip entry. 7. Manage risk. 8. Journal the trade. Continuations work far more often than reversals. Trend is your friend until it ends.</div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">Trade logged ✓</div>
+
+<script>
+  let trades = JSON.parse(localStorage.getItem('bfi_trades') || '[]');
+  let selectedMood = '';
+  let selectedDiscipline = 0;
+
+  // INIT
+  window.onload = () => {
+    const today = new Date();
+    document.getElementById('f-date').value = today.toISOString().split('T')[0];
+    const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    document.getElementById('f-day').value = days[today.getDay()];
+    buildRatingButtons('disciplineRating', 10, (v) => selectedDiscipline = v);
+    renderTrades();
+    updateStats();
+    updateChecklists();
+  };
+
+  function buildRatingButtons(id, max, cb) {
+    const wrap = document.getElementById(id);
+    for (let i = 1; i <= max; i++) {
+      const btn = document.createElement('button');
+      btn.className = 'rating-btn';
+      btn.textContent = i;
+      btn.onclick = () => {
+        wrap.querySelectorAll('.rating-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        cb(i);
+      };
+      wrap.appendChild(btn);
+    }
+  }
+
+  function selectMood(btn) {
+    document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    selectedMood = btn.textContent;
+  }
+
+  function calcRR() {
+    const tp = parseFloat(document.getElementById('f-tp').value);
+    const sl = parseFloat(document.getElementById('f-sl').value);
+    const el = document.getElementById('f-rr');
+    if (tp > 0 && sl > 0) {
+      el.textContent = '1:' + (tp / sl).toFixed(1);
+    } else {
+      el.textContent = '—';
+    }
+  }
+
+  function showTab(tab) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    event.target.classList.add('active');
+    document.getElementById('panel-' + tab).classList.add('active');
+  }
+
+  function saveTrade() {
+    const tp = parseFloat(document.getElementById('f-tp').value);
+    const sl = parseFloat(document.getElementById('f-sl').value);
+    const trade = {
+      id: Date.now(),
+      date: document.getElementById('f-date').value,
+      day: document.getElementById('f-day').value,
+      pair: document.getElementById('f-pair').value,
+      lot: document.getElementById('f-lot').value,
+      dir: document.getElementById('f-dir').value,
+      session: document.getElementById('f-session').value,
+      structure: document.getElementById('f-structure').value,
+      bias: document.getElementById('f-bias').value,
+      setup: document.getElementById('f-setup').value,
+      open: document.getElementById('f-open').value,
+      close: document.getElementById('f-close').value,
+      tp, sl,
+      rr: (tp && sl) ? (tp / sl).toFixed(1) : '',
+      result: document.getElementById('f-result').value,
+      pl: document.getElementById('f-pl').value,
+      pricing: document.getElementById('f-pricing').value,
+      mood: selectedMood,
+      discipline: selectedDiscipline,
+      plan: document.getElementById('f-plan').value,
+      mistakes: document.getElementById('f-mistakes').value,
+      bigMistake: document.getElementById('f-bigmistake').value,
+      lessons: document.getElementById('f-lessons').value,
+      worked: document.getElementById('f-worked').value,
+      didnt: document.getElementById('f-didnt').value,
+      focus: document.getElementById('f-focus').value,
+      notes: document.getElementById('f-notes').value,
+    };
+
+    if (!trade.date || !trade.pair || !trade.result) {
+      showToast('Fill in Date, Pair & Result', true);
+      return;
+    }
+
+    trades.unshift(trade);
+    localStorage.setItem('bfi_trades', JSON.stringify(trades));
+    renderTrades();
+    updateStats();
+    clearForm();
+    showToast('Trade logged ✓');
+  }
+
+  function deleteTrade(id) {
+    trades = trades.filter(t => t.id !== id);
+    localStorage.setItem('bfi_trades', JSON.stringify(trades));
+    renderTrades();
+    updateStats();
+  }
+
+  function renderTrades() {
+    const body = document.getElementById('tradesBody');
+    const empty = document.getElementById('emptyState');
+    body.innerHTML = '';
+
+    if (trades.length === 0) {
+      empty.style.display = 'block';
+      return;
+    }
+    empty.style.display = 'none';
+
+    trades.forEach(t => {
+      const pl = parseFloat(t.pl) || 0;
+      const row = document.createElement('tr');
+      row.innerHTML = `
+        <td>${t.date || '—'}</td>
+        <td style="color:var(--text);font-weight:700;">${t.pair || '—'}</td>
+        <td><span class="badge ${t.dir === 'Buy' ? 'badge-buy' : 'badge-sell'}">${t.dir || '—'}</span></td>
+        <td style="font-size:10px;">${t.session ? t.session.split(' ')[0] : '—'}</td>
+        <td style="font-size:10px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${t.setup}">${t.setup || '—'}</td>
+        <td>${t.sl || '—'}/${t.tp || '—'}</td>
+        <td style="color:var(--accent);font-weight:700;">${t.rr ? '1:' + t.rr : '—'}</td>
+        <td><span class="badge ${t.result === 'Win' ? 'badge-win' : t.result === 'Loss' ? 'badge-loss' : 'badge-be'}">${t.result || '—'}</span></td>
+        <td class="${pl > 0 ? 'positive' : pl < 0 ? 'negative' : ''}">${pl !== 0 ? (pl > 0 ? '+' : '') + pl.toFixed(2) : '—'}</td>
+        <td style="font-size:10px;">${t.mood || '—'}</td>
+        <td style="font-size:10px;">${t.plan ? (t.plan.includes('Yes') ? '✓' : '✗') : '—'}</td>
+        <td><button class="delete-btn" onclick="deleteTrade(${t.id})">✕</button></td>
+      `;
+      body.appendChild(row);
+    });
+  }
+
+  function updateStats() {
+    const total = trades.length;
+    document.getElementById('statTotal').textContent = total;
+
+    if (total === 0) {
+      ['statWR','statRR','statPL','statSession'].forEach(id => document.getElementById(id).textContent = '—');
+      return;
+    }
+
+    const wins = trades.filter(t => t.result === 'Win').length;
+    const wr = ((wins / total) * 100).toFixed(0);
+    document.getElementById('statWR').textContent = wr + '%';
+
+    const rrs = trades.filter(t => t.rr).map(t => parseFloat(t.rr));
+    const avgRR = rrs.length ? (rrs.reduce((a, b) => a + b, 0) / rrs.length).toFixed(1) : '—';
+    document.getElementById('statRR').textContent = avgRR !== '—' ? '1:' + avgRR : '—';
+
+    const pl = trades.reduce((a, t) => a + (parseFloat(t.pl) || 0), 0);
+    const plEl = document.getElementById('statPL');
+    plEl.textContent = (pl >= 0 ? '+' : '') + pl.toFixed(2);
+    plEl.style.color = pl >= 0 ? 'var(--win)' : 'var(--loss)';
+
+    const sessions = {};
+    trades.forEach(t => {
+      if (!t.session) return;
+      const s = t.session.split(' ')[0];
+      if (!sessions[s]) sessions[s] = { wins: 0, total: 0 };
+      sessions[s].total++;
+      if (t.result === 'Win') sessions[s].wins++;
+    });
+
+    let bestSession = '—', bestRate = 0;
+    Object.entries(sessions).forEach(([s, d]) => {
+      const rate = d.wins / d.total;
+      if (rate > bestRate) { bestRate = rate; bestSession = s; }
+    });
+    document.getElementById('statSession').textContent = bestSession;
+  }
+
+  function clearForm() {
+    ['f-lot','f-tp','f-sl','f-open','f-close','f-mistakes','f-bigmistake','f-lessons','f-worked','f-didnt','f-notes','f-pl'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+    ['f-pair','f-dir','f-session','f-structure','f-bias','f-setup','f-result','f-pricing','f-plan','f-focus','f-day'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+    document.getElementById('f-rr').textContent = '—';
+    document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('selected'));
+    document.querySelectorAll('.rating-btn').forEach(b => b.classList.remove('selected'));
+    selectedMood = ''; selectedDiscipline = 0;
+
+    const today = new Date();
+    document.getElementById('f-date').value = today.toISOString().split('T')[0];
+    const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    document.getElementById('f-day').value = days[today.getDay()];
+  }
+
+  function toggleCheck(el) {
+    el.classList.toggle('checked');
+    if (el.classList.contains('checked')) {
+      el.querySelector('.check-box').textContent = '✓';
+    } else {
+      el.querySelector('.check-box').textContent = '';
+    }
+    updateChecklists();
+  }
+
+  function updateChecklists() {
+    const lists = {
+      'daily': 4, '4h': 6, '15m': 7, '1m': 7, 'risk': 6, 'psych': 6
+    };
+    Object.entries(lists).forEach(([key, max]) => {
+      const cl = document.getElementById('cl-' + key);
+      if (!cl) return;
+      const checked = cl.querySelectorAll('.check-item.checked').length;
+      document.getElementById('prog-' + key).textContent = checked + ' / ' + max;
+      document.getElementById('fill-' + key).style.width = ((checked / max) * 100) + '%';
+    });
+  }
+
+  function resetChecklists() {
+    document.querySelectorAll('.check-item').forEach(el => {
+      el.classList.remove('checked');
+      el.querySelector('.check-box').textContent = '';
+    });
+    updateChecklists();
+  }
+
+  function showToast(msg, error = false) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.background = error ? 'var(--loss)' : 'var(--accent)';
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+</script>
+</body>
+</html>
